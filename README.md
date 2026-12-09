@@ -1,9 +1,9 @@
-# WinShengGptGuard
+# GptGuard
 
 > [!CAUTION]
 > **分发声明：请勿将本项目及其发布文件发布或转载至酷安，严禁使用任何中国的网盘进行分发。**
 
-Standalone Windows 11 ARM64 **Disk Class Upper Filter** driver (`WinShengGptGuard.inf`, `src/WinShengGptGuard.c`, `src/WinShengGptCore.h`, v1.0.0.0) for Qualcomm SM8550 (`sheng`, Xiaomi Pad 6S Pro 12.4).
+**GptGuard** is a standalone Windows 11 ARM64 **Disk Class Upper Filter** driver (`WinShengGptGuard.inf`, `WinShengGptGuard.sys`, `src/WinShengGptGuard.c`, `src/WinShengGptCore.h`, v1.0.0.0) for Qualcomm SM8550 (`sheng`, Xiaomi Pad 6S Pro 12.4).
 
 ## Problem Solved
 
@@ -11,7 +11,7 @@ On Xiaomi SM8550 UFS 4.0 LUN 0..5 (4096-byte logical sectors, `FirstUsableLBA = 
 
 ## Architecture
 
-- **Device Stack Position**: Attached to `DiskDrive` class `{4d36e967-e325-11ce-bfc1-08002be10318}` `UpperFilters` ordered **strictly before `partmgr`** (`["WinShengGptGuard", "partmgr"]`), placing it **below `partmgr.sys` and above `disk.sys`** (`\Driver\partmgr -> \Driver\WinShengGptGuard -> \Driver\disk -> \Driver\storufs`).
+- **Device Stack Position**: GptGuard attaches to `DiskDrive` class `{4d36e967-e325-11ce-bfc1-08002be10318}` `UpperFilters` ordered **strictly before `partmgr`** (`["WinShengGptGuard", "partmgr"]`), placing it **below `partmgr.sys` and above `disk.sys`** (`\Driver\partmgr -> \Driver\WinShengGptGuard -> \Driver\disk -> \Driver\storufs`).
 - **Target Disk Identification**: Probes `IOCTL_STORAGE_QUERY_PROPERTY` (`BusType == BusTypeUfs [19]`) and `IOCTL_DISK_GET_DRIVE_GEOMETRY` (`BytesPerSector == 4096`) after `IRP_MN_START_DEVICE` completes; non-UFS or non-4K disks (USB, VHD, etc.) run in zero-overhead passthrough mode.
 - **Boot Self-Heal & In-Flight `IRP_MJ_WRITE` Interception**:
   - Reads LBA 0..5 once during `IRP_MN_START_DEVICE` (`PASSIVE_LEVEL`) into a 16 KiB `NonPagedPoolNx` LBA 2..5 cache, healing any pre-existing `pelba != 2` corruption before `partmgr.sys` starts.
