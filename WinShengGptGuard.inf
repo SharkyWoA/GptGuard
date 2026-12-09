@@ -1,0 +1,48 @@
+; WinShengGptGuard.inf - Standalone Disk Class Upper Filter (ARM64)
+; Guards Qualcomm SM8550 4K-sector UFS LUN 0..5 Primary GPT against Win11 26H2 partmgr.sys
+; PartitionEntryLBA corruption in-flight before write hits UFS.
+;
+; IMPORTANT: Do NOT use FLG_ADDREG_APPEND (0x00010008) on DiskDrive UpperFilters!
+; Windows loads UpperFilters bottom-up; appending places the filter ABOVE partmgr
+; instead of BELOW partmgr. The installer/helper (WinShengGptFix.exe --install-filter
+; or Configure-GptGuard.ps1 -Install) inserts WinShengGptGuard strictly BEFORE partmgr.
+
+[Version]
+Signature   = "$WINDOWS NT$"
+Class       = DiskDrive
+ClassGuid   = {4d36e967-e325-11ce-bfc1-08002be10318}
+Provider    = %Mfg%
+DriverVer   = 12/10/2026,1.0.0.0
+CatalogFile = WinShengGptGuard.cat
+PnpLockdown = 1
+
+[DestinationDirs]
+DefaultDestDir = 12
+
+[SourceDisksNames]
+1 = %DiskName%,,,
+
+[SourceDisksFiles]
+WinShengGptGuard.sys = 1
+
+[DefaultInstall.NTARM64]
+CopyFiles = WinShengGptGuard_CopyFiles
+
+[DefaultInstall.NTARM64.Services]
+AddService = WinShengGptGuard,,WinShengGptGuard_Service
+
+[WinShengGptGuard_CopyFiles]
+WinShengGptGuard.sys,,,0x00000040
+
+[WinShengGptGuard_Service]
+DisplayName    = %SvcDesc%
+ServiceType    = 1 ; SERVICE_KERNEL_DRIVER
+StartType      = 0 ; SERVICE_BOOT_START (mandatory for DiskDrive class filter)
+ErrorControl   = 1 ; SERVICE_ERROR_NORMAL
+ServiceBinary  = %12%\WinShengGptGuard.sys
+LoadOrderGroup = Filter
+
+[Strings]
+Mfg      = "SharkyWoA (SM8550 sheng)"
+DiskName = "WinSheng UFS GPT Guard Disk Filter Package"
+SvcDesc  = "WinSheng UFS GPT Guard Disk Class Upper Filter"
